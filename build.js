@@ -54,6 +54,15 @@ ${buildLog.trim()}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="https://augustineiacopelli.github.io/appaday/icons/148.png">
+<meta name="apple-mobile-web-app-title" content="World Forge">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="https://augustineiacopelli.github.io/appaday/manifests/148.webmanifest">
+<script src="https://augustineiacopelli.github.io/appaday/save.js" defer></script>
+<script src="https://augustineiacopelli.github.io/appaday/models.js"></script>
+<script src="https://augustineiacopelli.github.io/appaday/keys.js" data-app="148" data-legacy-key="kit:settings:key" data-accent="#A63D9E" defer></script>
 <title>World Forge | AppADay 148</title>
 <meta name="description" content="World Forge: grow a seeded overworld, towns, dungeons, caves, and encounter zones from a Saga Forge bundle dressed by Art and Audio Forge. AppADay 148.">
 <meta name="theme-color" content="#10121a">
