@@ -739,6 +739,8 @@ var ENGINE_WORLD = (function () {
     // path into passable lowland. Returns false when no path exists inside the region.
     function carveCell(j) {
       if (fl(ground[j]) & 1) return;
+      // A stamped wall or door is never carved: carving a site's wall into lowland would let the party walk through it.
+      if (st[j] === ST_STAMP || st[j] === ST_DOOR) return;
       var lk = climateLookup(tb, temp[j], moist[j], 2), f = fl(lk);
       ground[j] = (f & 1) && !(f & 4) && !(f & 8) ? lk : pal.lowland;
       elev[j] = 2; feat[j] = 0;
@@ -864,6 +866,17 @@ var ENGINE_WORLD = (function () {
 
     // 11. Walls take the mountain biome directly; gates in ridges and rings stay mountain (the overlay opens them).
     for (i = 0; i < n; i++) if (st[i] === ST_WALL || st[i] === ST_GATE && owner[i] >= 0 && !gates.some(function (gq) { return gq.kind === 'lock' && gq.cells[0] === i; })) { ground[i] = pal.mountain; elev[i] = 4; feat[i] = 0; }
+    // Every stamped cell must still hold its stamp tile. A cell that was overwritten (by carving, say) fails the attempt, so
+    // owBuild tries the next derived seed instead of handing a walkable site wall to the flag check.
+    sites.forEach(function (s9) {
+      var sp9 = pal.stamps[s9.stamp], bad9 = false;
+      if (!sp9) return;
+      sp9.cells.forEach(function (c9) {
+        var j9 = (s9.y + c9.dy) * w + s9.x + c9.dx;
+        if (ground[j9] !== c9.g || (st[j9] !== ST_STAMP && st[j9] !== ST_DOOR)) bad9 = true;
+      });
+      if (bad9) P.push({ code: 'stamp-damaged', message: 'The stamp of ' + s9.key + ' was overwritten.' });
+    });
     var gateAt = new Int16Array(n);
     for (i = 0; i < n; i++) gateAt[i] = -1;
     gates.forEach(function (gq, k) { gq.cells.forEach(function (c9) { gateAt[c9] = k; }); });
