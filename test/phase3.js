@@ -64,10 +64,15 @@ const SYNTH = {
   check('ENGINE_WORLD.overworld is frozen with the rest of the engine', Object.isFrozen(C1.ENGINE_WORLD.overworld) && Object.isFrozen(C1.ENGINE_WORLD.overworld.DEFAULTS));
 
   // 2. Every fixture and synthetic layout builds and passes its own walking check on many seeds.
-  const sweep = [], attempts = {};
+  const sweep = [], attempts = {}, stampBad = [];
   [['demo', demo, 30], ['four', four, 30]].forEach(([name, b, N]) => {
-    for (let s = 0; s < N; s++) { const ow = E.overworld.build(specFor(FAST, b, (s * 2654435761) >>> 0)); attempts[name] = (attempts[name] || 0) + ow.attempts; if (!ow.ok) sweep.push(name + ' ' + s + ' ' + ow.problems[0].code); }
+    for (let s = 0; s < N; s++) {
+      const ow = E.overworld.build(specFor(FAST, b, (s * 2654435761) >>> 0)); attempts[name] = (attempts[name] || 0) + ow.attempts; if (!ow.ok) { sweep.push(name + ' ' + s + ' ' + ow.problems[0].code); continue; }
+      // Regression: carving once turned a site wall into walkable lowland when a site was stamped over the region anchor.
+      ow.sites.forEach((site) => { for (let dy = 0; dy < site.h; dy++) for (let dx = 0; dx < site.w; dx++) { const j = (site.y + dy) * ow.w + site.x + dx, door = j === site.entrance; if (ow.st[j] !== (door ? 4 : 3) || (!door && (ow.flags[ow.ground[j]] & 1))) stampBad.push(name + ' ' + s + ' ' + site.key); } });
+    }
   });
+  check('no built overworld has a walkable site wall or an unstamped stamp cell', stampBad.length === 0, stampBad.slice(0, 3));
   const pal = specFor(FAST, demo, 1).palette;
   Object.keys(SYNTH).forEach((name) => {
     const g = E.progression.build({ chapters: SYNTH[name] }, {}), minutes = {};
