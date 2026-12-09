@@ -2800,17 +2800,12 @@ var ENGINE_RENDER = (function () {
     function layout() {
       var party = order.filter(function (k) { return A[k].side === 'party'; }), foes = order.filter(function (k) { return A[k].side === 'foe'; });
       var top = 10 * u, bottom = fieldH - 4 * u, avail = bottom - top, right = side === 'right';
-      // The party stands on the ground band (below the backdrop's horizon at 56 percent), not up in the sky.
-      var pTop = Math.round(fieldH * 0.36), pAvail = bottom - pTop;
-      var ph = party.map(function (k) { return size(A[k]).h; }), sumP = ph.reduce(function (s, v) { return s + v; }, 0);
-      var gapP = party.length ? Math.max(0, (pAvail - sumP) / (party.length + 1)) : 0, yP = pTop + gapP;
+      // The party stands on the ground band like the foes: feet spread from just under the backdrop's horizon (56 percent) to the bottom.
+      var pMin = Math.round(fieldH * 0.6), np = party.length;
       party.forEach(function (k, i) {
-        var a = A[k], sz = size(a), stagger = Math.round(i * 4 * u), back = a.row === 'back' ? 10 * u : 0;
+        var a = A[k], stagger = Math.round(i * 4 * u), back = a.row === 'back' ? 10 * u : 0;
         var x = right ? Math.round(W * 0.8) + stagger + back : Math.round(W * 0.2) - stagger - back;
-        var feet = Math.round(yP + sz.h);
-        if (sumP > pAvail) feet = Math.round(pTop + pAvail * (i + 1) / party.length);
-        pos[k] = { x: x, y: Math.min(bottom, feet) };
-        yP += sz.h + gapP;
+        pos[k] = { x: x, y: Math.round(pMin + (bottom - pMin) * (np === 1 ? 0.5 : (i + 1) / np)) };
       });
       function pack(list, x0, dirSign) {
         var cols = [[]], colH = [0], colW = [0];
