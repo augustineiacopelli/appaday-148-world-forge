@@ -2822,7 +2822,9 @@ var ENGINE_RENDER = (function () {
         var x = x0;
         cols.forEach(function (col, ci) {
           var gap = Math.max(0, (avail - colH[ci]) / (col.length + 1)), y = top + gap;
-          col.forEach(function (k) { var sz = size(A[k]); pos[k] = { x: Math.round(x), y: Math.round(Math.min(bottom, y + sz.h)) }; y += sz.h + gap; });
+          // Foes stand on the ground band like the party, never up in the sky: feet spread from just under the horizon to the bottom.
+          var fMin = Math.round(fieldH * 0.6), n = col.length;
+          col.forEach(function (k, i) { pos[k] = { x: Math.round(x), y: Math.round(fMin + (bottom - fMin) * (n === 1 ? 0.5 : (i + 1) / n)) }; });
           x += dirSign * (colW[ci] + 4 * u);
         });
       }
