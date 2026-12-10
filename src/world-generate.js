@@ -17,12 +17,19 @@
     return {
       chapters: WORLD.chapters(b).map(function (c) {
         return { chapter: c.id, name: c.name || c.id, continent: WORLD.continentSlug(c), label: (c.continentLabel || '').trim() || 'Default',
-          minutes: Number(c.targetMinutes) || 60, bosses: (bossBy[c.id] || []).slice().sort() };
+          minutes: Number(c.targetMinutes) || 60, bosses: (bossBy[c.id] || []).slice().sort(), places: placesOf(c) };
       })
     };
   }
-  function roleName(n, chName) {
-    var base = n.role.replace(/\d+$/, ''), num = n.role.slice(base.length);
+  // The author's own names for a chapter's places (Charter chapter fields), by role. Empty keeps the plain label.
+  function placesOf(c) {
+    function t(v) { return typeof v === 'string' ? v.trim() : ''; }
+    return { start: t(c.townName), town: t(c.secondTownName), cave: t(c.caveName), key: t(c.keyDungeonName), boss: t(c.bossDungeonName) };
+  }
+  function namesKey(b) { var m = {}; WORLD.chapters(b).forEach(function (c) { m[c.id] = placesOf(c); }); return canon(m); }
+  function roleName(n, chName, places) {
+    var base = n.role.replace(/\d+$/, ''), num = n.role.slice(base.length), own = places && places[base];
+    if (own) return own + (num ? ' ' + num : '');
     var label = n.role === 'boss' && n.interior === 'castle' ? 'Castle' : ROLE_NAMES[base] || n.role;
     return chName + ': ' + label + (num ? ' ' + num : '');
   }
@@ -34,14 +41,15 @@
     preview: function (b) { b = b || cur(); WORLD.ensure(b); return PG.build(spec(b), b.world.settings); },
     graph: function (b) { b = b || cur(); var g = b && b.world && b.world.progression; return U.isObj(g) && Array.isArray(g.nodes) ? g : null; },
     // True when the Charter or settings have changed since the graph was laid out.
-    stale: function (b) { b = b || cur(); var g = WORLD.progression.graph(b); return !!g && g.digest !== WORLD.progression.preview(b).digest; },
+    stale: function (b) { b = b || cur(); var g = WORLD.progression.graph(b); return !!g && (g.digest !== WORLD.progression.preview(b).digest || (g.names || '') !== namesKey(b)); },
     apply: function (b) {
       b = b || cur();
       WORLD.ensure(b);
       var g = PG.build(spec(b), b.world.settings), problems = PG.check(g);
       if (problems.length) throw new Error('The progression graph is not solvable: ' + problems[0].message);
-      var chName = {}, made = {}, kept = [], written = 0, removed = 0, regId = {};
-      spec(b).chapters.forEach(function (c) { chName[c.chapter] = c.name; });
+      var chName = {}, chPlaces = {}, made = {}, kept = [], written = 0, removed = 0, regId = {};
+      spec(b).chapters.forEach(function (c) { chName[c.chapter] = c.name; chPlaces[c.chapter] = c.places; });
+      g.names = namesKey(b);
       WORLD.batching = true;
       try {
         function put(rec) {
@@ -54,7 +62,7 @@
         g.regions.forEach(function (r) { regId[r.key] = ENGINE_WORLD.ids.structural('reg_', r.key); });
         g.nodes.forEach(function (n) {
           if (n.kind === 'gate') return;
-          var rec = WORLD.envelope(PREFIX_OF[n.kind], n.key, roleName(n, chName[n.chapter]), {
+          var rec = WORLD.envelope(PREFIX_OF[n.kind], n.key, roleName(n, chName[n.chapter], chPlaces[n.chapter]), {
             chapter: n.chapter, continent: n.continent, region: regId[n.region], role: n.role, golden: n.golden, optional: n.optional,
             interior: n.interior, requires: n.requires.slice(), grants: n.grants.slice(), order: n.index
           });
@@ -320,7 +328,7 @@
   }
   function inHash(b, sp) {
     return ENGINE_WORLD.util.digest([ENGINE_WORLD.version, sp.seed, canon(b.world.settings && b.world.settings.interiors || {}), sp.key, sp.kind, sp.role, sp.outdoor || '-', sp.palette.digest,
-      canon(sp.archetypes), sp.prize || '-', sp.troop || '-', canon(sp.grants || []), !!sp.finale]);
+      canon(sp.archetypes), sp.siteName || '-', sp.prize || '-', sp.troop || '-', canon(sp.grants || []), !!sp.finale]);
   }
   // The plain spec for every site on the current overworld, in map order.
   function inSpecs(b) {
@@ -333,6 +341,7 @@
       var sp = { seed: ENGINE_WORLD.hash.seed(b.world.seed, 'interior|' + s2.key), key: s2.key, kind: s2.interior || (s2.kind === 'twn' ? 'town' : 'dungeon'), role: s2.role,
         settings: b.world.settings, palette: pal, outdoor: biome, archetypes: arch.length ? arch : INE.ARCHETYPES.slice(),
         prize: s2.role === 'key' ? (nd.grants || [])[0] || null : null, troop: nd.troop || null, grants: (nd.grants || []).slice(), finale: !!nd.finale };
+      var sr = WORLD.records.get(s2.record, b); sp.siteName = sr && sr.name || '';
       sp.hash = inHash(b, sp);
       sp.site = s2;
       return sp;
