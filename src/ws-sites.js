@@ -15,29 +15,33 @@
   var MARK = { lock: '#e04ad0', boss: '#e0443a', exit: '#3fd0e0', npc: '#ffffff' };
   var ROLE_LABEL = { start: 'Start town', town: 'Second town', key: 'Key dungeon', boss: 'Boss dungeon' };
   function cur() { return Kit.bundle.current(); }
-  // Caves hold a few treasure chests per floor. The two numbers are the least and the most; each floor draws between them.
+  // Treasure chests: how many each kind of site holds per floor. Each floor draws a count between the least and the most.
   function caveSettings(b) {
-    var card = el('section', 'panel'), S = ENGINE_WORLD.interiors.settings(b.world.settings).cave, own = (b.world.settings.interiors && b.world.settings.interiors.cave) || {};
-    card.appendChild(el('h3', 'section-h', 'Cave treasure'));
-    card.appendChild(el('p', 'muted', 'How many treasure chests each floor of a cave holds. Each chest holds gil or an item, settled when the player opens it, with dearer items as the chapters go on. Generate the interiors again after a change.'));
-    var row = el('div', 'btn-row');
-    function field(label, key, min, max) {
-      var id = 'w8c' + U.rand36(6), wrap = el('div', 'w8-slider'), lab = el('label', null, esc(label)), inp = el('input', 'w8-num');
-      lab.htmlFor = id; inp.type = 'number'; inp.id = id; inp.min = min; inp.max = max; inp.step = 1; inp.value = S[key];
-      inp.addEventListener('change', function () {
-        var v = Math.max(min, Math.min(max, Math.floor(Number(inp.value)) || min)), st = b.world.settings, o = st.interiors = U.isObj(st.interiors) ? st.interiors : {};
-        o.cave = U.isObj(o.cave) ? o.cave : {};
-        o.cave[key] = v;
-        if (o.cave.chestsMin > (o.cave.chestsMax == null ? S.chestsMax : o.cave.chestsMax)) o.cave.chestsMax = o.cave.chestsMin;
-        if (o.cave.chestsMax < (o.cave.chestsMin == null ? S.chestsMin : o.cave.chestsMin)) o.cave.chestsMin = o.cave.chestsMax;
-        Kit.bundle.touch('settings'); Kit.rerender();
-      });
-      wrap.appendChild(lab); wrap.appendChild(inp);
-      return wrap;
-    }
-    row.appendChild(field('Fewest chests per floor', 'chestsMin', 1, 8));
-    row.appendChild(field('Most chests per floor', 'chestsMax', 1, 8));
-    card.appendChild(row);
+    var card = el('section', 'panel'), S = ENGINE_WORLD.interiors.settings(b.world.settings);
+    card.appendChild(el('h3', 'section-h', 'Treasure chests'));
+    card.appendChild(el('p', 'muted', 'How many treasure chests a floor holds, from the fewest to the most. A dungeon floor counts the chests that hold its key and its prize. Each chest holds gil or an item, settled when the player opens it, with dearer items as the chapters go on. Generate the interiors again after a change.'));
+    [['town', 'Towns and villages', 0], ['dungeon', 'Dungeons', 0], ['castle', 'Castles', 0], ['cave', 'Caves', 1]].forEach(function (kd) {
+      var row = el('div', 'btn-row'), kind = kd[0], lo = kd[2];
+      row.appendChild(el('strong', null, esc(kd[1])));
+      function field(label, key) {
+        var id = 'w8c' + kind + key, wrap = el('div', 'w8-slider'), lab = el('label', null, esc(label)), inp = el('input', 'w8-num');
+        lab.htmlFor = id; inp.type = 'number'; inp.id = id; inp.min = lo; inp.max = 8; inp.step = 1; inp.value = S[kind][key];
+        inp.addEventListener('change', function () {
+          var v = Math.max(lo, Math.min(8, Math.floor(Number(inp.value)) || lo)), st = b.world.settings, o = st.interiors = U.isObj(st.interiors) ? st.interiors : {};
+          o[kind] = U.isObj(o[kind]) ? o[kind] : {};
+          var cur = ENGINE_WORLD.interiors.settings(st)[kind];
+          o[kind].chestsMin = cur.chestsMin; o[kind].chestsMax = cur.chestsMax;
+          o[kind][key] = v;
+          if (o[kind].chestsMin > o[kind].chestsMax) { if (key === 'chestsMin') o[kind].chestsMax = v; else o[kind].chestsMin = v; }
+          Kit.bundle.touch('settings'); Kit.rerender();
+        });
+        wrap.appendChild(lab); wrap.appendChild(inp);
+        return wrap;
+      }
+      row.appendChild(field('Fewest', 'chestsMin'));
+      row.appendChild(field('Most', 'chestsMax'));
+      card.appendChild(row);
+    });
     return card;
   }
   function btn(label, icon, cls, fn) { return WORLD.ui.button(label, icon, cls, fn); }
