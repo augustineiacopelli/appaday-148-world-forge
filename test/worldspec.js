@@ -53,7 +53,7 @@ function worldFor(ctx, b, seed, settings) {
     fl.features.forEach((ft) => {
       const at = xy(ft.at, fl.w);
       if (ft.kind === 'boss') bossSites.push({ site, map, at, troop: ft.troop || null, chapter: ch, ref, finale: !!ft.finale });
-      else if (ft.kind === 'chest' && ft.treasure && /^cave/.test(x.s.role)) caves.push({ chapter: ch, site, map, at, ref, kind: 'cave' });
+      else if (ft.kind === 'chest' && ft.treasure && /^cave/.test(x.s.role) && !caves.some((q) => q.site === site)) caves.push({ chapter: ch, site, map, at, ref, kind: 'cave' });
       else if (ft.kind === 'chest' && ft.prize) keys.push({ chapter: ch, site, map, at, ref, kind: 'key' });
     });
   });

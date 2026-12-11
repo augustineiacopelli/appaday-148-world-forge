@@ -15,6 +15,31 @@
   var MARK = { lock: '#e04ad0', boss: '#e0443a', exit: '#3fd0e0', npc: '#ffffff' };
   var ROLE_LABEL = { start: 'Start town', town: 'Second town', key: 'Key dungeon', boss: 'Boss dungeon' };
   function cur() { return Kit.bundle.current(); }
+  // Caves hold a few treasure chests per floor. The two numbers are the least and the most; each floor draws between them.
+  function caveSettings(b) {
+    var card = el('section', 'panel'), S = ENGINE_WORLD.interiors.settings(b.world.settings).cave, own = (b.world.settings.interiors && b.world.settings.interiors.cave) || {};
+    card.appendChild(el('h3', 'section-h', 'Cave treasure'));
+    card.appendChild(el('p', 'muted', 'How many treasure chests each floor of a cave holds. Each chest holds gil or an item, settled when the player opens it, with dearer items as the chapters go on. Generate the interiors again after a change.'));
+    var row = el('div', 'btn-row');
+    function field(label, key, min, max) {
+      var id = 'w8c' + U.rand36(6), wrap = el('div', 'w8-slider'), lab = el('label', null, esc(label)), inp = el('input', 'w8-num');
+      lab.htmlFor = id; inp.type = 'number'; inp.id = id; inp.min = min; inp.max = max; inp.step = 1; inp.value = S[key];
+      inp.addEventListener('change', function () {
+        var v = Math.max(min, Math.min(max, Math.floor(Number(inp.value)) || min)), st = b.world.settings, o = st.interiors = U.isObj(st.interiors) ? st.interiors : {};
+        o.cave = U.isObj(o.cave) ? o.cave : {};
+        o.cave[key] = v;
+        if (o.cave.chestsMin > (o.cave.chestsMax == null ? S.chestsMax : o.cave.chestsMax)) o.cave.chestsMax = o.cave.chestsMin;
+        if (o.cave.chestsMax < (o.cave.chestsMin == null ? S.chestsMin : o.cave.chestsMin)) o.cave.chestsMin = o.cave.chestsMax;
+        Kit.bundle.touch('settings'); Kit.rerender();
+      });
+      wrap.appendChild(lab); wrap.appendChild(inp);
+      return wrap;
+    }
+    row.appendChild(field('Fewest chests per floor', 'chestsMin', 1, 8));
+    row.appendChild(field('Most chests per floor', 'chestsMax', 1, 8));
+    card.appendChild(row);
+    return card;
+  }
   function btn(label, icon, cls, fn) { return WORLD.ui.button(label, icon, cls, fn); }
   function chName(b, id) { var c = WORLD.chapters(b).filter(function (x) { return x.id === id; })[0]; return c ? c.name || id : id; }
   function placeLabel(slot) {
@@ -180,6 +205,7 @@
     row.appendChild(btn(gen ? 'Generate again' : 'Generate every interior', 'spark', !gen || stale ? 'btn-primary' : '', function () { generate(b); }));
     head.appendChild(row);
     host.appendChild(head);
+    host.appendChild(caveSettings(b));
     if (!gen) return;
     var specs = WORLD.interiors.specs(b);
     if (!specs.length) return;
