@@ -512,14 +512,14 @@
       });
       return { chapter: c.id, continent: WORLD.continentSlug(c), troops: troops, bosses: bosses };
     });
-    var flags = INE.palette(b.art).flags, interiors = [], bossSites = [], caves = [], keys2 = [];
+    var flags = INE.palette(b.art).flags, interiors = [], bossSites = [], caves = [], keys2 = [], caveSeen = {};
     interiorMaps(b).filter(function (m) { return m.kind !== 'town'; }).sort(function (a, c) { return a.key < c.key ? -1 : 1; }).forEach(function (m) {
       var sk = siteKeyOfMap(m), site = WORLD.interiors.site(sk, b), fl = site && site.floors[(m.floor || 1) - 1], siteRec = WORLD.records.get(m.site, b) || {};
       var ref = subjectRef(b, m.tileset) || 'interior:' + m.kind;
       interiors.push({ key: sk, site: m.site, map: m.id, kind: m.kind, chapter: m.chapter, floor: m.floor || 1, floors: m.floors || 1, cells: fl ? ZNE.floorCells(fl, flags) : 0, ref: ref });
       (m.features || []).forEach(function (ft) {
         if (ft.kind === 'boss') bossSites.push({ site: m.site, map: m.id, at: ft.at, troop: ft.troop || null, chapter: m.chapter, ref: ref, finale: !!ft.finale });
-        else if (ft.kind === 'chest' && ft.treasure && /^cave/.test(siteRec.role || '')) caves.push({ chapter: m.chapter, site: m.site, map: m.id, at: ft.at, ref: ref, kind: 'cave', order: sk });
+        else if (ft.kind === 'chest' && ft.treasure && /^cave/.test(siteRec.role || '') && !caveSeen[m.site]) { caveSeen[m.site] = 1; caves.push({ chapter: m.chapter, site: m.site, map: m.id, at: ft.at, ref: ref, kind: 'cave', order: sk }); }
         else if (ft.kind === 'chest' && ft.prize) keys2.push({ chapter: m.chapter, site: m.site, map: m.id, at: ft.at, ref: ref, kind: 'key', order: sk });
       });
     });

@@ -1043,7 +1043,7 @@ var ENGINE_WORLD = (function () {
     town: { w: 34, h: 28, smallW: 30, smallH: 24, residents: 6, smallResidents: 4, houses: 3, smallHouses: 2 },
     dungeon: { w: 40, h: 30, minLeaf: 7, keyFloors: 1, bossFloors: 2 },
     castle: { w: 46, h: 36, minLeaf: 8, floors: 2 },
-    cave: { w: 44, h: 32, fill: 0.45, steps: 5, floors: 1 },
+    cave: { w: 44, h: 32, fill: 0.45, steps: 5, floors: 1, chestsMin: 2, chestsMax: 4 },
     attempts: 8
   };
   var ARCHETYPES = ['elder', 'child', 'merchant', 'guard', 'worker', 'scholar', 'healer', 'traveler', 'noble', 'innkeeper'];
@@ -1067,7 +1067,7 @@ var ENGINE_WORLD = (function () {
       dungeon: { w: n(d.w, D.dungeon.w, 24, 96), h: n(d.h, D.dungeon.h, 20, 96), minLeaf: n(d.minLeaf, D.dungeon.minLeaf, 6, 16),
         keyFloors: n(d.keyFloors, D.dungeon.keyFloors, 1, 5), bossFloors: n(d.bossFloors, D.dungeon.bossFloors, 1, 5) },
       castle: { w: n(c.w, D.castle.w, 28, 96), h: n(c.h, D.castle.h, 24, 96), minLeaf: n(c.minLeaf, D.castle.minLeaf, 6, 16), floors: n(c.floors, D.castle.floors, 1, 5) },
-      cave: { w: n(v.w, D.cave.w, 24, 96), h: n(v.h, D.cave.h, 20, 96), fill: f(v.fill, D.cave.fill, 0.3, 0.6), steps: n(v.steps, D.cave.steps, 1, 10), floors: n(v.floors, D.cave.floors, 1, 5) },
+      cave: { w: n(v.w, D.cave.w, 24, 96), h: n(v.h, D.cave.h, 20, 96), fill: f(v.fill, D.cave.fill, 0.3, 0.6), steps: n(v.steps, D.cave.steps, 1, 10), floors: n(v.floors, D.cave.floors, 1, 5), chestsMin: n(v.chestsMin, D.cave.chestsMin, 1, 8), chestsMax: n(v.chestsMax, D.cave.chestsMax, 1, 8) },
       attempts: n(o.attempts, D.attempts, 1, 16)
     };
   }
@@ -1536,19 +1536,25 @@ var ENGINE_WORLD = (function () {
       fl.exits.push({ kind: 'down', at: down, arrive: darr, toFloor: fi + 1 });
       fl.features.push({ kind: 'stairs', at: down, dir: 'down' });
     }
-    // The treasure chest: the farthest cell whose chest cuts nothing off.
-    var walk = inWalk(pal, fl, null), total = 0, d0 = bfs(w, h, [arr], walk);
-    for (i = 0; i < n; i++) if (d0[i] >= 0) total++;
+    // The treasure chests: from the farthest cells inward, each cell whose chest cuts nothing off and stands well apart from the
+    // chests already placed, as many as the cave asks for (chestsMin to chestsMax, drawn per floor).
+    var want = C.chestsMin + R.int(Math.max(0, C.chestsMax - C.chestsMin) + 1), placed = [];
     var stairsAt = {};
     fl.exits.forEach(function (ex) { stairsAt[ex.at] = 1; stairsAt[ex.arrive] = 1; });
-    for (var k4 = 0; k4 < far.length && k4 < 200; k4++) {
-      var c3 = far[k4];
-      if (stairsAt[c3] || !isF(c3)) continue;
-      fl.deco[c3] = t.chest;
-      var d1 = bfs(w, h, [arr], inWalk(pal, fl, null)), cnt = 0;
-      for (i = 0; i < n; i++) if (d1[i] >= 0) cnt++;
-      if (cnt === total - 1) { fl.features.push({ kind: 'chest', at: c3, item: null, treasure: true }); break; }
-      fl.deco[c3] = null;
+    for (var pass = 0; pass < 2 && placed.length < want; pass++) {
+      var gap = pass === 0 ? 7 : 3;
+      for (var k4 = 0; k4 < far.length && k4 < 400 && placed.length < want; k4++) {
+        var c3 = far[k4];
+        if (stairsAt[c3] || !isF(c3) || fl.deco[c3] === t.chest) continue;
+        if (placed.some(function (q) { return Math.abs(q % w - c3 % w) + Math.abs(((q / w) | 0) - ((c3 / w) | 0)) < gap; })) continue;
+        var walk = inWalk(pal, fl, null), total = 0, d0 = bfs(w, h, [arr], walk);
+        for (i = 0; i < n; i++) if (d0[i] >= 0) total++;
+        fl.deco[c3] = t.chest;
+        var d1 = bfs(w, h, [arr], inWalk(pal, fl, null)), cnt = 0;
+        for (i = 0; i < n; i++) if (d1[i] >= 0) cnt++;
+        if (cnt === total - 1) { fl.features.push({ kind: 'chest', at: c3, item: null, treasure: true }); placed.push(c3); continue; }
+        fl.deco[c3] = null;
+      }
     }
     var open = 0;
     for (i = 0; i < n; i++) if (isF(i)) open++;
