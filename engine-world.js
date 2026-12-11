@@ -1040,9 +1040,9 @@ var ENGINE_WORLD = (function () {
   // NPC slots are named by role, never by seed (inn, shop:item, church, guard1, resident3), and their number depends only
   // on the site's role and settings, so npc_ IDs survive a reroll exactly as map_ IDs do.
   var IN_DEFAULTS = {
-    town: { w: 34, h: 28, smallW: 30, smallH: 24, residents: 6, smallResidents: 4, houses: 3, smallHouses: 2 },
-    dungeon: { w: 40, h: 30, minLeaf: 7, keyFloors: 1, bossFloors: 2 },
-    castle: { w: 46, h: 36, minLeaf: 8, floors: 2 },
+    town: { w: 34, h: 28, smallW: 30, smallH: 24, residents: 6, smallResidents: 4, houses: 3, smallHouses: 2, chestsMin: 1, chestsMax: 2 },
+    dungeon: { w: 40, h: 30, minLeaf: 7, keyFloors: 1, bossFloors: 2, chestsMin: 2, chestsMax: 3 },
+    castle: { w: 46, h: 36, minLeaf: 8, floors: 2, chestsMin: 1, chestsMax: 2 },
     cave: { w: 44, h: 32, fill: 0.45, steps: 5, floors: 1, chestsMin: 2, chestsMax: 4 },
     attempts: 8
   };
@@ -1063,10 +1063,12 @@ var ENGINE_WORLD = (function () {
     return {
       town: { w: n(t.w, D.town.w, 26, 64), h: n(t.h, D.town.h, 22, 64), smallW: n(t.smallW, D.town.smallW, 24, 64), smallH: n(t.smallH, D.town.smallH, 20, 64),
         residents: n(t.residents, D.town.residents, 0, 16), smallResidents: n(t.smallResidents, D.town.smallResidents, 0, 16),
-        houses: n(t.houses, D.town.houses, 0, 8), smallHouses: n(t.smallHouses, D.town.smallHouses, 0, 8) },
+        houses: n(t.houses, D.town.houses, 0, 8), smallHouses: n(t.smallHouses, D.town.smallHouses, 0, 8),
+        chestsMin: n(t.chestsMin, D.town.chestsMin, 0, 8), chestsMax: n(t.chestsMax, D.town.chestsMax, 0, 8) },
       dungeon: { w: n(d.w, D.dungeon.w, 24, 96), h: n(d.h, D.dungeon.h, 20, 96), minLeaf: n(d.minLeaf, D.dungeon.minLeaf, 6, 16),
-        keyFloors: n(d.keyFloors, D.dungeon.keyFloors, 1, 5), bossFloors: n(d.bossFloors, D.dungeon.bossFloors, 1, 5) },
-      castle: { w: n(c.w, D.castle.w, 28, 96), h: n(c.h, D.castle.h, 24, 96), minLeaf: n(c.minLeaf, D.castle.minLeaf, 6, 16), floors: n(c.floors, D.castle.floors, 1, 5) },
+        keyFloors: n(d.keyFloors, D.dungeon.keyFloors, 1, 5), bossFloors: n(d.bossFloors, D.dungeon.bossFloors, 1, 5),
+        chestsMin: n(d.chestsMin, D.dungeon.chestsMin, 0, 8), chestsMax: n(d.chestsMax, D.dungeon.chestsMax, 0, 8) },
+      castle: { w: n(c.w, D.castle.w, 28, 96), h: n(c.h, D.castle.h, 24, 96), minLeaf: n(c.minLeaf, D.castle.minLeaf, 6, 16), floors: n(c.floors, D.castle.floors, 1, 5), chestsMin: n(c.chestsMin, D.castle.chestsMin, 0, 8), chestsMax: n(c.chestsMax, D.castle.chestsMax, 0, 8) },
       cave: { w: n(v.w, D.cave.w, 24, 96), h: n(v.h, D.cave.h, 20, 96), fill: f(v.fill, D.cave.fill, 0.3, 0.6), steps: n(v.steps, D.cave.steps, 1, 10), floors: n(v.floors, D.cave.floors, 1, 5), chestsMin: n(v.chestsMin, D.cave.chestsMin, 1, 8), chestsMax: n(v.chestsMax, D.cave.chestsMax, 1, 8) },
       attempts: n(o.attempts, D.attempts, 1, 16)
     };
@@ -1249,6 +1251,13 @@ var ENGINE_WORLD = (function () {
       if (planters >= 6 || !t.plant) return;
       fl.deco[c] = t.plant;
       if (reachCount() !== base - 1) fl.deco[c] = null; else { base--; planters++; }
+    });
+    // Treasure chests tucked on open ground away from every path, as many as the town asks for (chestsMin to chestsMax).
+    var wantT = T.chestsMin + R.int(Math.max(0, T.chestsMax - T.chestsMin) + 1), chestsT = 0;
+    if (t.chest) R.shuffle(openSpots.slice()).forEach(function (c) {
+      if (chestsT >= wantT || fl.deco[c]) return;
+      fl.deco[c] = t.chest;
+      if (reachCount() !== base - 1) fl.deco[c] = null; else { base--; fl.features.push({ kind: 'chest', at: c, item: null, treasure: true }); chestsT++; }
     });
     // People: fixed posts, two gate guards, then residents (one at home per house, the rest outdoors).
     var dist = bfs(w, h, [arrive], walk), taken = {};
@@ -1448,6 +1457,16 @@ var ENGINE_WORLD = (function () {
       }
       var de2 = deadEnds().filter(function (k) { return k !== goal && fl.rooms[k] && !fl.features.some(function (ft2) { return ft2.kind === 'chest' && inRoom(fl.rooms[k], ft2.at, w); }); });
       if (de2.length) placeChest(fl.rooms[de2[0]], held, { item: null, treasure: true });
+    }
+    // More treasure: each floor holds chestsMin to chestsMax in all, the dead end rooms first, then any room but the arrival and the goal.
+    var CF = style === 'castle' ? S.castle : S.dungeon, wantC = CF.chestsMin + R.int(Math.max(0, CF.chestsMax - CF.chestsMin) + 1);
+    var haveC = fl.features.filter(function (f9) { return f9.kind === 'chest' && f9.treasure; }).length, heldC = {};
+    heldC['item:key:' + spec.key] = true;
+    var roomsC = deadEnds().concat(order.filter(function (k) { return deadEnds().indexOf(k) < 0; }));
+    for (var rc = 0; rc < roomsC.length && haveC < wantC; rc++) {
+      var rm = fl.rooms[roomsC[rc]];
+      if (!rm || (goal != null && roomsC[rc] === goal) || fl.features.some(function (f8) { return (f8.kind === 'chest' || f8.kind === 'boss') && inRoom(rm, f8.at, w); })) continue;
+      if (placeChest(rm, fi < nFloors ? null : heldC, { item: null, treasure: true })) haveC++;
     }
     // Torches on north walls, and pillars in the inset corners of large castle rooms; each kept only if nothing is cut off.
     var walkAll = function () { var hh = {}; hh['item:key:' + spec.key] = true; return reachFrom(pal, fl, arrival, hh); };
