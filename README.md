@@ -27,6 +27,16 @@ Maps are never stored by default: each regenerates from the seed, the settings, 
 
 Gates use world local keys (`chapter:<chp id>`, `vehicle:ship`, `vehicle:airship`, `item:<key>`) that Day 149 binds to its own flags and items. World IDs come from structural keys such as `dgn|ch2|boss`, never from the seed.
 
+## Recent additions
+
+Place names come from the Charter. The chapter's town, cave, key dungeon and boss dungeon names feed the site records, and a second town in Chapter 1 is supported.
+
+Treasure chests are set on the Sites tab in the Treasure chests card: counts for towns, dungeons, castles and caves, and 2 to 4 chests per cave floor. Chests hold gil or a consumable. The key chest in each key dungeon holds the chapter's seal, and the boss dungeon stays closed until the seal is taken.
+
+Dungeons can grant vehicles. The ship comes from the boss dungeon of Chapter 3's region and the airship from Chapter 9, as `vehicle:ship` and `vehicle:airship` grants that Day 149 binds to flags.
+
+`engine-world.js` changed with these features. Run `node build.js --revendor` in Day 149 after changing it.
+
 ## Status
 
 | Phase | What | State |
