@@ -2792,7 +2792,8 @@ var ENGINE_RENDER = (function () {
       A[a.uid] = a; order.push(a.uid);
     });
     function gaugeOf(un) { var gm = Number(snap.gaugeMax) || 65536; return clamp((Number(un.gauge) || 0) / gm, 0, 1); }
-    (snap.units || []).forEach(function (un) { if (A[un.uid]) A[un.uid].gauge = gaugeOf(un); });
+    function limitOf(un) { return un && un.limit && (un.limits || []).length ? clamp(Number(un.limit.gauge) || 0, 0, 1) : null; }
+    (snap.units || []).forEach(function (un) { if (A[un.uid]) { A[un.uid].gauge = gaugeOf(un); A[un.uid].lim = limitOf(un); } });
 
     // ---- layout: party stacked with a stagger on its side, foes packed in columns by sprite height
     var pos = {};
@@ -2973,7 +2974,7 @@ var ENGINE_RENDER = (function () {
       if (!st || !st.units) return;
       st.units.forEach(function (un) {
         var a = A[un.uid]; if (!a) return;
-        a.gauge = gaugeOf(un);
+        a.gauge = gaugeOf(un); a.lim = limitOf(un);
         if (!early) { a.mp = Number(un.mp) || 0; a.maxMp = Math.max(0, Number(un.maxMp) || a.maxMp); }
       });
     }
@@ -3164,7 +3165,14 @@ var ENGINE_RENDER = (function () {
         var hpRight = x + nameW + hpW, mpRight = hpRight + 3 * u + mpW;
         drawText(ctx, font, a.shownHp + '/' + a.maxHp, hpRight, y, { color: col, shadow: '#000000', scale: u, align: 'right' });
         if (a.maxMp && mpRight + 2 * u <= gaugeX) drawText(ctx, font, String(a.mp), mpRight, y, { color: '#a0c8f8', shadow: '#000000', scale: u, align: 'right' });
-        drawGauge(ctx, gaugeX, y + u, gaugeW, Math.max(3, font.h * u - 2 * u), a.ko ? 0 : a.gauge, a.gauge >= 1 ? { back: '#101018', fill: '#f8f0a0', light: '#ffffff' } : hudColors());
+        var gc = a.gauge >= 1 ? { back: '#101018', fill: '#f8f0a0', light: '#ffffff' } : hudColors();
+        if (a.lim == null) drawGauge(ctx, gaugeX, y + u, gaugeW, Math.max(3, font.h * u - 2 * u), a.ko ? 0 : a.gauge, gc);
+        else {
+          // Two bars in the one row: the action bar on top, the Limit bar under it (orange while filling, bright when ready).
+          var th = Math.max(5, font.h * u - 2 * u), lh2 = Math.max(2, Math.floor((th - 1) / 2)), ah = Math.max(2, th - 1 - lh2);
+          drawGauge(ctx, gaugeX, y + u, gaugeW, ah, a.ko ? 0 : a.gauge, gc);
+          drawGauge(ctx, gaugeX, y + u + ah + 1, gaugeW, lh2, a.ko ? 0 : a.lim, a.lim >= 1 ? { back: '#101018', fill: '#ff9030', light: '#fff0a0' } : { back: '#101018', fill: '#c05820' });
+        }
       });
     }
     function targets() {
@@ -3174,7 +3182,7 @@ var ENGINE_RENDER = (function () {
     }
     function display() {
       var out = {};
-      order.forEach(function (k) { var a = A[k]; out[k] = { name: a.name, side: a.side, hp: a.shownHp, hpTarget: a.hp, maxHp: a.maxHp, mp: a.mp, maxMp: a.maxMp, ko: a.ko, gone: a.gone, statuses: a.statuses.slice(), atb: a.gauge, ready: a.ready, anim: a.animKey || (a.death ? 'death' : null) }; });
+      order.forEach(function (k) { var a = A[k]; out[k] = { name: a.name, side: a.side, hp: a.shownHp, hpTarget: a.hp, maxHp: a.maxHp, mp: a.mp, maxMp: a.maxMp, ko: a.ko, gone: a.gone, statuses: a.statuses.slice(), atb: a.gauge, limit: a.lim, ready: a.ready, anim: a.animKey || (a.death ? 'death' : null) }; });
       return out;
     }
     return {
