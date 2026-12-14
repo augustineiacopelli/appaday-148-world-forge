@@ -3169,9 +3169,9 @@ var ENGINE_RENDER = (function () {
         if (a.lim == null) drawGauge(ctx, gaugeX, y + u, gaugeW, Math.max(3, font.h * u - 2 * u), a.ko ? 0 : a.gauge, gc);
         else {
           // Two bars in the one row: the action bar on top, the Limit bar under it (orange while filling, bright when ready).
-          var th = Math.max(5, font.h * u - 2 * u), lh2 = Math.max(2, Math.floor((th - 1) / 2)), ah = Math.max(2, th - 1 - lh2);
-          drawGauge(ctx, gaugeX, y + u, gaugeW, ah, a.ko ? 0 : a.gauge, gc);
-          drawGauge(ctx, gaugeX, y + u + ah + 1, gaugeW, lh2, a.ko ? 0 : a.lim, a.lim >= 1 ? { back: '#101018', fill: '#ff9030', light: '#fff0a0' } : { back: '#101018', fill: '#c05820' });
+          var bh = Math.max(4, Math.floor((lh - 1) / 2)), ah = bh, lh2 = bh;
+          drawGauge(ctx, gaugeX, y, gaugeW, ah, a.ko ? 0 : a.gauge, gc);
+          drawGauge(ctx, gaugeX, y + ah + 1, gaugeW, lh2, a.ko ? 0 : a.lim, a.lim >= 1 ? { back: '#101018', fill: '#ff9030', light: '#fff0a0' } : { back: '#101018', fill: '#c05820' });
         }
       });
     }
