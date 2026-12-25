@@ -9,7 +9,11 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); }
   const errs = []; win.addEventListener('error', (e) => errs.push(e.message));
   const { Kit, WORLD } = win;
   WORLD.loadFixture('four'); await wait(20);
-  const b = Kit.bundle.current(); b.world.seed = 42; b.world.settings.hideawaysPerChapter = 1;
+  const b = Kit.bundle.current(); b.world.seed = 42;
+  const h0 = (() => { delete b.world.settings.hideawaysPerChapter; return WORLD.overworld.paramHash(b); })();
+  b.world.settings.hideawaysPerChapter = 0; const h00 = WORLD.overworld.paramHash(b);
+  b.world.settings.hideawaysPerChapter = 1; const h1 = WORLD.overworld.paramHash(b);
+  check('the setting at 0 leaves the world hash as it was before the setting existed, so old worlds are not made stale; on, it changes it', h0 === h00 && h1 !== h0, [h0, h00, h1]);
   WORLD.overworld.apply(); Kit.bundle.touch('t'); WORLD.interiors.apply(); WORLD.zones.apply();
   const res = Kit.refreshValidation();
   const chs = b.charter.sections.chapters.length, dg = Object.values(b.world.records.dgn_ || {}), hide = dg.filter((d) => /hideaway/.test(d.role || d.key || ''));

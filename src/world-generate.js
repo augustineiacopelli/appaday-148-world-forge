@@ -105,7 +105,7 @@
   }
   function palette(b) { return OWE.palette(b.art, ENGINE_WORLD.climate.table(b.art, ENGINE_RENDER)); }
   function minutesOf(b) { var m = {}; WORLD.chapters(b).forEach(function (c) { m[c.id] = Number(c.targetMinutes) || 60; }); return m; }
-  function settingsForHash(b) { var s = U.clone(b.world.settings || {}); delete s.bake; return s; }
+  function settingsForHash(b) { var s = U.clone(b.world.settings || {}); delete s.bake; if (!s.hideawaysPerChapter) delete s.hideawaysPerChapter; return s; }  // off adds nothing, so a world made before hideaways keeps the hash it always had
   // Painted cells (Phase 7): world.overrides.cells {'x,y': biome tileset ID}, sparse, applied by the engine after the
   // map is built. They join the hash only when there are any, so a world nobody painted keeps the hash it always had.
   function paintCells(b) { var o = b.world && b.world.overrides; return o && U.isObj(o.cells) ? o.cells : {}; }
