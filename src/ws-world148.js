@@ -332,6 +332,14 @@
   function progressionCard(b) {
     var card = el('section', 'card w8-prog'), g = WORLD.progression.graph(b), PG = ENGINE_WORLD.progression;
     card.appendChild(el('h3', 'section-h', 'Progression'));
+    // Hideaways: a small cave per chapter at the far end of its region, for side quests. Off by default; turning it on or off
+    // changes the layout, so the world is laid out again from this card.
+    var hideOn = Number((b.world.settings || {}).hideawaysPerChapter) > 0;
+    card.appendChild(toggle('Hideaways: one hidden cave per chapter, kept for side quests (lay out again afterward)', hideOn, function (on) {
+      b.world.settings = b.world.settings || {};
+      if (on) b.world.settings.hideawaysPerChapter = 1; else delete b.world.settings.hideawaysPerChapter;
+      Kit.bundle.touch('world-settings'); Kit.rerender();
+    }));
     var row = el('div', 'btn-row');
     row.appendChild(button(g ? 'Lay out again' : 'Lay out progression', 'spark', g ? '' : 'btn-primary', function () {
       try {
@@ -347,7 +355,7 @@
     }
     var w = PG.walk(g), probs = PG.check(g), stale = WORLD.progression.stale(b);
     card.appendChild(el('p', null, '<span class="chip ' + (probs.length ? 'chip-broken' : 'chip-ok') + '">' + (probs.length ? probs.length + ' problems' : 'Solvable in ' + w.order.length + ' steps') + '</span> ' +
-      (stale ? '<span class="chip chip-warning">Charter changed since layout</span> ' : '') +
+      (stale ? '<span class="chip chip-warning">Layout out of date (charter or settings changed)</span> ' : '') +
       (g.vehicles.ship ? '<span class="chip chip-accent">Ship after ' + esc(chName(b, g.vehicles.ship.chapter)) + '</span> ' : '') +
       (g.vehicles.airship ? '<span class="chip chip-accent">Airship after ' + esc(chName(b, g.vehicles.airship.chapter)) + '</span>' : '')));
     var t = el('table', 'tbl');
