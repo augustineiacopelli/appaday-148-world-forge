@@ -4,7 +4,7 @@
   //
   // build(spec, settings) -> graph.
   //   spec.chapters: [{chapter (chp_ ID), name, continent (slug), label, minutes, bosses [trp_ IDs, sorted]}], in story order.
-  //   settings: {airshipAt 0.67, cavesPerChapter 1, secondTownInChapterOne true}.
+  //   settings: {airshipAt 0.67, cavesPerChapter 1, hideawaysPerChapter 0, secondTownInChapterOne true}.
   // Gate keys are world local strings Day 149 binds to flg_ and itm_ records later:
   //   chapter:<chp ID>   held from the moment the chapter opens (chapter 1's is held at the start)
   //   item:seal:<chp ID> the key dungeon's prize, which opens that chapter's lock
@@ -13,7 +13,7 @@
   // landing into chapter n + 1 and needs chapter n + 1's key, which chapter n's boss grants, so the key for chapter n is
   // always placed in chapter n - 1. The lock and the exit are gates, not sites; towns and dungeons become twn_ and dgn_.
   // Structural keys use the chapter ID (twn|<chp>|start), so reordering or inserting chapters never renames a site.
-  var PROG_DEFAULTS = { airshipAt: 0.67, cavesPerChapter: 1, secondTownInChapterOne: true };
+  var PROG_DEFAULTS = { airshipAt: 0.67, cavesPerChapter: 1, hideawaysPerChapter: 0, secondTownInChapterOne: true };
   function gateChapter(c) { return 'chapter:' + c; }
   function gateSeal(c) { return 'item:seal:' + c; }
   var SHIP = 'vehicle:ship', AIRSHIP = 'vehicle:airship';
@@ -23,6 +23,7 @@
     return {
       airshipAt: isFinite(a) ? clamp(a, 0, 1) : PROG_DEFAULTS.airshipAt,
       cavesPerChapter: clamp(Math.floor(s.cavesPerChapter == null ? PROG_DEFAULTS.cavesPerChapter : Number(s.cavesPerChapter) || 0), 0, 4),
+      hideawaysPerChapter: clamp(Math.floor(s.hideawaysPerChapter == null ? PROG_DEFAULTS.hideawaysPerChapter : Number(s.hideawaysPerChapter) || 0), 0, 3),
       secondTownInChapterOne: s.secondTownInChapterOne == null ? PROG_DEFAULTS.secondTownInChapterOne : !!s.secondTownInChapterOne
     };
   }
@@ -76,6 +77,9 @@
     // Optional branches, added after the golden path. They need only their chapter's key and never hold a golden key.
     for (i = 0; i < N; i++) {
       for (var v = 1; v <= st.cavesPerChapter; v++) node(chs[i], i, 'dgn', 'cave' + (st.cavesPerChapter > 1 ? v : ''), { interior: 'cave', optional: true });
+      // A hideaway is a small cave kept for side quests: it needs only its chapter's key, holds no golden key, and the overworld puts it
+      // at the far end of the region, off the roads, where a player only finds it by looking or being told.
+      for (var hv = 1; hv <= st.hideawaysPerChapter; hv++) node(chs[i], i, 'dgn', 'hideaway' + (st.hideawaysPerChapter > 1 ? hv : ''), { interior: 'cave', optional: true, hideaway: true });
       if (i === 0 && st.secondTownInChapterOne) node(chs[i], i, 'twn', 'town', { interior: 'town', optional: true });
     }
     nodes.forEach(function (n) { n.optional = !!n.optional; });

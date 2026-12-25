@@ -13,7 +13,7 @@
     shelf: '#5e4630', rug: '#a8473f', plant: '#3f8a4a', lintel: '#9a6a34', arch: '#9a6a34', pillar: '#8c8c94', torch: '#f0983c', chest: '#f5c542', channel: '#3a78c8', spikes: '#c0c0c8' };
   var FLOOR_C = { town: '#c8a46c', dungeon: '#6c7079', castle: '#7d7a86', cave: '#6a5f55' };
   var MARK = { lock: '#e04ad0', boss: '#e0443a', exit: '#3fd0e0', npc: '#ffffff' };
-  var ROLE_LABEL = { start: 'Start town', town: 'Second town', key: 'Key dungeon', boss: 'Boss dungeon' };
+  var ROLE_LABEL = { start: 'Start town', town: 'Second town', key: 'Key dungeon', boss: 'Boss dungeon', hideaway: 'Hideaway' };
   function cur() { return Kit.bundle.current(); }
   // Treasure chests: how many each kind of site holds per floor. Each floor draws a count between the least and the most.
   function caveSettings(b) {
@@ -50,7 +50,7 @@
     var m = /^shop:(.*)$/.exec(slot), h = /^house(\d+)$/.exec(slot);
     return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) + ' shop' : h ? 'House ' + h[1] : slot.charAt(0).toUpperCase() + slot.slice(1);
   }
-  function roleLabel(s) { return s.role === 'boss' && s.interior === 'castle' ? 'Castle' : ROLE_LABEL[s.role] || (/^cave/.test(s.role) ? 'Cave' : s.role); }
+  function roleLabel(s) { return s.role === 'boss' && s.interior === 'castle' ? 'Castle' : ROLE_LABEL[s.role] || (/^hideaway/.test(s.role) ? 'Hideaway' : /^cave/.test(s.role) ? 'Cave' : s.role); }
 
   function generate(b) {
     try {

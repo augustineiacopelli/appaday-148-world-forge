@@ -42,7 +42,7 @@
     // Noise shape (Phase 1 core, used from Phase 3).
     noise: { octaves: 5, lacunarity: 2, gain: 0.5, scale: 28 },
     // Progression (Phase 2): the airship arrives this far through the chapters; optional branches per chapter.
-    airshipAt: 0.67, cavesPerChapter: 1, secondTownInChapterOne: true,
+    airshipAt: 0.67, cavesPerChapter: 1, hideawaysPerChapter: 0, secondTownInChapterOne: true,
     // Volcanic and other feature biomes: the most of their own climate box they may cover.
     featureCoverage: 0.35,
     // Overworld shape (Phase 3): share of the map that is land, mountain and high ground shares of each continent's
