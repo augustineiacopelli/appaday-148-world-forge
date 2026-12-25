@@ -487,6 +487,7 @@
         if (nd.role === 'start') hi = Math.max(1, Math.floor(L2 * 0.2));
         else if (nd.role === 'key') { lo = Math.floor(L2 * 0.4); hi = Math.max(lo + 1, Math.floor(L2 * 0.65)); }
         else if (boss) lo = Math.min(Math.max(0, L2 - 1), Math.floor(L2 * 0.85));
+        else if (/^hideaway/.test(nd.role || '')) lo = Math.min(Math.max(0, L2 - 1), Math.floor(L2 * 0.92));
         function spaced(list, a0, a1, sp0) {
           var outp = [];
           if (a1 > list.length) a1 = list.length;

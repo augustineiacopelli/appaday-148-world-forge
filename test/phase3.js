@@ -269,6 +269,19 @@ const SYNTH = {
   check('choosing Elevation redraws with the elevation overlay and its legend', ws().querySelector('.w8-map canvas').dataset.overlay === 'elev' && ws().querySelector('.w8-seg-btn[aria-checked="true"]').textContent === 'Elevation' && /Peak/.test(ws().querySelector('.w8-legend').textContent));
   check('no page errors', !errors.length, errors.slice(0, 3));
 
+  // 5. Hideaways: an optional setting, off by default, that adds a quest-only cave at the far end of each region.
+  {
+    const off = E.overworld.build(specFor(FAST, four, 42)), on = E.overworld.build(specFor(FAST, four, 42, { hideawaysPerChapter: 1 }));
+    check('hideaways are off by default: no site has a hideaway role', !off.sites.some((s) => /^hideaway/.test(s.role)));
+    const hs = on.sites.filter((s) => /^hideaway/.test(s.role)), chs = specFor(FAST, four, 42).graph.chapters.length;
+    check('hideawaysPerChapter 1 adds one hideaway to every chapter, all optional caves', on.ok && hs.length === chs && hs.every((s) => s.interior === 'cave' && !s.golden), [on.ok, hs.length, chs, on.problems && on.problems.slice(0, 2)]);
+    const far = hs.filter((h) => { const reg = on.sites.filter((s) => s.region === h.region && !/^hideaway/.test(s.role)); const dd = (a) => Math.abs(a.x - h.x) + Math.abs(a.y - h.y); return reg.length && reg.some((s) => s.role === 'start') && dd(reg.filter((s) => s.role === 'start')[0]) >= dd(reg.filter((s) => s.role === 'key')[0] || reg[0]); }).length;
+    const nearer = hs.filter((h) => { const st0 = on.sites.filter((s) => s.region === h.region && s.role === 'start')[0]; if (!st0) return false; const dd = (a) => Math.abs(a.x - st0.x) + Math.abs(a.y - st0.y); return on.sites.filter((s) => s.region === h.region && !/^hideaway/.test(s.role) && s.role !== 'start').some((s) => dd(s) > dd(h)) && dd(h) < 8; }).length;
+    check('a hideaway is far from the start town, and mostly farther out than the key dungeon', nearer === 0 && far >= Math.ceil(hs.length / 2), [nearer, far, hs.length]);
+    const on2 = E.overworld.build(specFor(FAST, four, 42, { hideawaysPerChapter: 1 }));
+    check('hideaways are deterministic', on2.digest === on.digest);
+  }
+
   // Save a picture of the four fixture for the log (biome overlay with sites and gates).
   require('./png').write(path.join(OUT, 'phase3-four-42.png'), W, P42, 3);
   require('./png').write(path.join(OUT, 'phase3-demo-42.png'), Wd, specFor(FAST, demo, 42).palette, 3);
