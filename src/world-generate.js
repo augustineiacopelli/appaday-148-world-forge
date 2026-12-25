@@ -318,7 +318,7 @@
   // the overworld record's site entry gains enter {map, at}, stairs name the partner floor and its arrival cell, and the
   // twn_ or dgn_ record lists its maps, its people, and both ends of its entrance.
   var INE = ENGINE_WORLD.interiors, inMemo = {};
-  var NPC_NAMES = { inn: 'Innkeeper', 'shop:item': 'Item merchant', 'shop:weapon': 'Weapon merchant', 'shop:armor': 'Armor merchant', church: 'Priest', guard1: 'Gate guard', guard2: 'Gate guard' };
+  var NPC_NAMES = { inn: 'Innkeeper', 'shop:item': 'Item merchant', 'shop:weapon': 'Arms merchant', 'shop:armor': 'Seed merchant', church: 'Priest', guard1: 'Gate guard', guard2: 'Gate guard' };
   function inPalette(b) { return INE.palette(b.art); }
   // NPC archetypes the art has field sprites for (Day 147 role npc:<archetype>), and the sprite for each.
   function npcSprites(b) {
