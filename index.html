@@ -3800,7 +3800,7 @@ code.id { color: var(--muted); background: var(--accent-soft); padding: 1px 6px;
     // Noise shape (Phase 1 core, used from Phase 3).
     noise: { octaves: 5, lacunarity: 2, gain: 0.5, scale: 28 },
     // Progression (Phase 2): the airship arrives this far through the chapters; optional branches per chapter.
-    airshipAt: 0.67, cavesPerChapter: 1, hideawaysPerChapter: 0, secondTownInChapterOne: true,
+    airshipAt: 0.67, cavesPerChapter: 1, secondTownInChapterOne: true,  // hideawaysPerChapter is left out on purpose: absent means 0, so older bundles are not altered
     // Volcanic and other feature biomes: the most of their own climate box they may cover.
     featureCoverage: 0.35,
     // Overworld shape (Phase 3): share of the map that is land, mountain and high ground shares of each continent's
@@ -9145,6 +9145,14 @@ var ENGINE_WORLD = (function () {
   function progressionCard(b) {
     var card = el('section', 'card w8-prog'), g = WORLD.progression.graph(b), PG = ENGINE_WORLD.progression;
     card.appendChild(el('h3', 'section-h', 'Progression'));
+    // Hideaways: a small cave per chapter at the far end of its region, for side quests. Off by default; turning it on or off
+    // changes the layout, so the world is laid out again from this card.
+    var hideOn = Number((b.world.settings || {}).hideawaysPerChapter) > 0;
+    card.appendChild(toggle('Hideaways: one hidden cave per chapter, kept for side quests (lay out again afterward)', hideOn, function (on) {
+      b.world.settings = b.world.settings || {};
+      if (on) b.world.settings.hideawaysPerChapter = 1; else delete b.world.settings.hideawaysPerChapter;
+      Kit.bundle.touch('world-settings'); Kit.rerender();
+    }));
     var row = el('div', 'btn-row');
     row.appendChild(button(g ? 'Lay out again' : 'Lay out progression', 'spark', g ? '' : 'btn-primary', function () {
       try {

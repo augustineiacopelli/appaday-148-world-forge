@@ -22,6 +22,19 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); }
   check('the world validates with no errors and no broken references', !res.errors.length && !res.broken.length, res.errors.slice(0, 2).concat(res.broken.slice(0, 2)));
   check('Final is not blocked', WORLD.finalBlock(b) === null, WORLD.finalBlock(b));
   check('no page errors', !errs.length, errs.slice(0, 3));
+  // The Start card has the switch.
+  Kit.bundle.load(win.WORLD_DEMO.fixture('demo')); await wait(10);
+  Kit.go('start'); await wait(20);
+  const d = win.document, card = () => Array.prototype.find.call(d.querySelectorAll('#ws .w8-prog'), Boolean);
+  const sw = () => Array.prototype.find.call(card().querySelectorAll('label.switch'), (l) => /Hideaways/.test(l.textContent));
+  const b2 = () => Kit.bundle.current();
+  check('the Progression card has a Hideaways switch, off by default, and the setting is absent', !!sw() && !sw().querySelector('input').checked && b2().world.settings.hideawaysPerChapter === undefined);
+  sw().querySelector('input').checked = true; sw().querySelector('input').dispatchEvent(new win.Event('change', { bubbles: true })); await wait(30);
+  check('turning it on sets one hideaway per chapter', b2().world.settings.hideawaysPerChapter === 1);
+  WORLD.progression.apply(b2());
+  check('laying out again then adds the hideaway nodes', WORLD.progression.graph(b2()).nodes.some((n) => /^hideaway/.test(n.role)));
+  sw().querySelector('input').checked = false; sw().querySelector('input').dispatchEvent(new win.Event('change', { bubbles: true })); await wait(30);
+  check('turning it off removes the setting again', b2().world.settings.hideawaysPerChapter === undefined);
   const pass = results.filter((x) => x.ok).length;
   results.forEach((x) => console.log((x.ok ? 'PASS ' : 'FAIL ') + x.name + (x.ok ? '' : '  ' + String(JSON.stringify(x.detail)).slice(0, 600))));
   console.log('\n' + pass + ' of ' + results.length + ' passed');
